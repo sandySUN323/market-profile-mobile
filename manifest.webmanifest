@@ -1,0 +1,18 @@
+{
+  "name": "四度空间·增强版",
+  "short_name": "四度空间",
+  "description": "WU 月线 P240/周线 P60、月周黄金分割表、徐小明式六周期 MACD 背离结构。",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07101a",
+  "theme_color": "#07101a",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

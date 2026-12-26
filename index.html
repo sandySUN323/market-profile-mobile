@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07101a">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="四度空间">
+  <meta name="description" content="四度空间·增强版手机版：WU 月线 P240/周线 P60、月周黄金分割表、徐小明式六周期 MACD 背离结构。">
+  <title>四度空间·增强版 · 手机版</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <a class="skip-link" href="#wu">跳到分析内容</a>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-row">
+        <h1>四度空间·增强版</h1>
+        <span class="version">v0.4.0 手机版</span>
+      </div>
+      <p class="brand-sub">长期价值区 · 黄金分割 · MACD 结构</p>
+
+      <form id="symbol-form" class="ticker-form" novalidate>
+        <label class="ticker-box" for="symbol-input">
+          <span>品种</span>
+          <input id="symbol-input" name="symbol" value="sh000001"
+                 inputmode="text" autocapitalize="none" autocomplete="off" spellcheck="false"
+                 enterkeyhint="search" aria-describedby="symbol-hint">
+        </label>
+        <button id="refresh-button" class="refresh-button" type="submit">刷新</button>
+      </form>
+      <p id="symbol-hint" class="sr-only">输入六位股票代码，或 sh000001、sz399001、上证指数等。</p>
+      <div class="quick-row" aria-label="快捷品种">
+        <button type="button" class="quick-chip" data-symbol="sh000001">上证指数</button>
+        <button type="button" class="quick-chip" data-symbol="sz399001">深证成指</button>
+        <button type="button" class="quick-chip" data-symbol="sz399006">创业板指</button>
+      </div>
+      <p id="quote-meta" class="quote-meta" aria-live="polite">正在读取行情…</p>
+    </div>
+  </header>
+
+  <nav class="anchors" aria-label="分析分区">
+    <a class="anchor-link active" href="#wu" data-section="wu">WU长期</a>
+    <a class="anchor-link" href="#fib" data-section="fib">黄金分割</a>
+    <a class="anchor-link" href="#macd" data-section="macd">MACD结构</a>
+  </nav>
+
+  <main id="main-content" aria-busy="true">
+    <div id="notice" class="notice" role="status" hidden></div>
+
+    <section id="wu" class="analysis-section" aria-labelledby="wu-heading">
+      <div class="section-head">
+        <h2 id="wu-heading">WU 长期价值区</h2>
+        <span class="section-tag">月 P240 / 周 P60</span>
+      </div>
+      <div id="wu-content" class="wu-grid" aria-live="polite">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+      </div>
+      <p class="section-note">WU2198 为公开方法参考；P240 / P60 是工具参考参数，不是其原话参数。结论为机械规则，不构成投资意见。</p>
+    </section>
+
+    <section id="fib" class="analysis-section" aria-labelledby="fib-heading">
+      <div class="section-head">
+        <h2 id="fib-heading">黄金分割</h2>
+        <span class="section-tag">月线 / 周线 · 近60根</span>
+      </div>
+      <div id="fib-content" class="fib-grid" aria-live="polite">
+        <div class="skeleton skeleton-table"></div>
+        <div class="skeleton skeleton-table"></div>
+      </div>
+      <p class="section-note">表格橙色为上方压力、绿色为下方支撑；这是近60根高低点的机械分割，不是目标价预测或买卖信号。</p>
+    </section>
+
+    <section id="macd" class="analysis-section" aria-labelledby="macd-heading">
+      <div class="section-head">
+        <h2 id="macd-heading">MACD 背离结构</h2>
+        <span class="section-tag">固定六周期</span>
+      </div>
+      <p class="section-intro">徐小明式公开方法近似 · MACD(12,26,9) · 只考察 60 / 90 / 120 分钟、日线、周线、月线。90、120 分钟由 30 分钟线按交易日 3 / 4 根合成。</p>
+      <div id="macd-summary" class="macd-summary is-loading">正在计算六周期结构…</div>
+      <div id="macd-content" class="macd-list" aria-live="polite">
+        <div class="skeleton skeleton-row"></div>
+        <div class="skeleton skeleton-row"></div>
+        <div class="skeleton skeleton-row"></div>
+      </div>
+      <p class="section-note">“当前信号”仅指仍在同色 MACD 段的活钝化 / 75% 结构形成，或近5根内的100%确认。其它情况写“无当前信号”，并列最近一次历史确认；旧信号不作新信号。</p>
+    </section>
+
+    <section class="disclaimer" aria-label="规则说明">
+      <h2>规则化研究文字</h2>
+      <p>以上内容由固定规则生成，不是 WU2198 或徐小明本人观点，不构成投资建议或买卖指令。MACD 规则为公开方法的简化近似，不是其官方原版公式。</p>
+      <p>数据直接来自腾讯公开行情接口，仅供研究参考。手机需联网；接口暂不可用时会保留当前画面并提示。</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><div class="noscript">手机版需要启用 JavaScript 才能计算和显示分析。</div></noscript>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
