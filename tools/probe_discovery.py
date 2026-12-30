@@ -108,26 +108,75 @@ def test_article(name: str, url: str) -> None:
 
 
 def main() -> int:
-    q = f'"{TITLE}"'
-    engines = [
-        ("bing", "https://www.bing.com/search?q=" + urllib.parse.quote(q) + "&setlang=zh-Hans&cc=CN"),
-        ("google", "https://www.google.com/search?q=" + urllib.parse.quote(q) + "&num=20&hl=zh-CN"),
-        ("baidu", "https://www.baidu.com/s?wd=" + urllib.parse.quote(q)),
-        ("sogou_web", "https://www.sogou.com/web?query=" + urllib.parse.quote(q)),
-        ("so360", "https://www.so.com/s?q=" + urllib.parse.quote(q)),
-        ("duckduckgo", "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(q)),
-        ("brave", "https://search.brave.com/search?q=" + urllib.parse.quote(q)),
-        ("sogou_iweixin", "https://weixin.sogou.com/weixin?type=2&query=" + urllib.parse.quote(q) + "&page=1&ie=utf8"),
+    queries = [
+        f'"{TITLE}"',
+        f'"{TITLE}" 红彤彤小圈子',
+        f'"{TITLE}" site:mp.weixin.qq.com',
     ]
-    for name, url in engines:
+    seen_anchors: set[str] = set()
+    for index, query in enumerate(queries, 1):
+        url = "https://www.baidu.com/s?wd=" + urllib.parse.quote(query)
         status, final, page, error = get(url)
-        report(name, status, final, page, error)
-    test_article("known_short", "https://mp.weixin.qq.com/s/N516oz7KLrDIN7dZveZRwQ")
-    test_article(
-        "known_long",
-        "https://mp.weixin.qq.com/s?__biz=MzI3MTE4ODY0Mw==&mid=2689781880&idx=1&sn=08b10e70f3478fe74c7331d5fa3c01fd",
+        report(f"baidu_{index}", status, final, page, error)
+        for match in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S | re.I):
+            href = html.unescape(match.group(1))
+            label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
+            if TITLE not in label or len(label) > 100:
+                continue
+            if href in seen_anchors:
+                continue
+            seen_anchors.add(href)
+            print("BAIDU_ANCHOR", label, href[:500], flush=True)
+            chain = trace_redirects(href)
+            print("BAIDU_TRACE", " -> ".join(chain), flush=True)
+            mp_url = next((item for item in reversed(chain) if "mp.weixin.qq.com/s" in item), "")
+            if mp_url:
+                test_article(f"baidu_candidate_{index}", mp_url)
+    short_url = "https://mp.weixin.qq.com/s/N516oz7KLrDIN7dZveZRwQ"
+    long_url = (
+        "https://mp.weixin.qq.com/s?__biz=MzI3MTE4ODY0Mw==&mid=2689781880"
+        "&idx=1&sn=08b10e70f3478fe74c7331d5fa3c01fd"
     )
+    for name, url in [("short", short_url), ("long", long_url)]:
+        status, final, page, error = get("https://r.jina.ai/" + url, timeout=50)
+        report("jina_" + name, status, final, page, error)
+        print("JINA_PREVIEW_" + name, re.sub(r"\s+", " ", page)[:600], flush=True)
     return 0
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def trace_redirects(url: str, max_hops: int = 6) -> list[str]:
+    opener = urllib.request.build_opener(_NoRedirect())
+    current = url
+    chain = [current]
+    for _ in range(max_hops):
+        request = urllib.request.Request(
+            current, headers={"User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9"}
+        )
+        try:
+            with opener.open(request, timeout=15) as response:
+                response.read(1000)
+                break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (301, 302, 303, 307, 308):
+                chain.append(f"[HTTP {exc.code}]")
+                break
+            location = exc.headers.get("Location", "")
+            if not location:
+                chain.append(f"[{exc.code} no location]")
+                break
+            current = urllib.parse.urljoin(current, location)
+            chain.append(current)
+            if "mp.weixin.qq.com/s" in current:
+                break
+        except Exception as exc:
+            chain.append(f"[{type(exc).__name__}]")
+            break
+    return [item[:500] for item in chain]
 
 
 if __name__ == "__main__":
