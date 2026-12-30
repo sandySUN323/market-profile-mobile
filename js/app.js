@@ -19,6 +19,7 @@ const state = {
 };
 
 let toastTimer = 0;
+let xiaomingRequestId = 0;
 function toast(text) {
   const box = $('toast');
   box.textContent = text;
@@ -221,6 +222,19 @@ function formatArticleTime(value) {
   return String(value ?? '').slice(0, 16).replace('T', ' ');
 }
 
+function articleFreshness(publishedAt) {
+  const publishedDate = String(publishedAt ?? '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(publishedDate)) return { className: '', text: '' };
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  if (publishedDate === today) return { className: 'is-today', text: '今日已更新' };
+  return {
+    className: 'is-fallback',
+    text: `今日尚未更新 · 显示最近一篇（${publishedDate}）`,
+  };
+}
+
 function renderXiaoming(data) {
   const host = $('xiaoming-content');
   if (!data || !Array.isArray(data.items) || !data.items.length) {
@@ -245,12 +259,14 @@ function renderXiaoming(data) {
   const history = others
     ? `<details class="xm-history"><summary>往期文章（${data.items.length - 1}篇）</summary><ul>${others}</ul></details>`
     : '';
+  const freshness = articleFreshness(item.publishedAt);
   $('xiaoming-source').textContent = `公众号 · ${item.account || data.source?.name || ''}`;
   host.innerHTML = `
     <article class="xiaoming-card" aria-labelledby="xiaoming-title">
       <div class="xiaoming-top">
         <span class="wx-kicker">公众号原文 · 第三方观点</span>
         <time class="xiaoming-time" datetime="${esc(item.publishedAt)}">${esc(formatArticleTime(item.publishedAt))}</time>
+        <span class="wx-freshness ${freshness.className}">${esc(freshness.text)}</span>
       </div>
       <h3 id="xiaoming-title">${esc(item.title)}</h3>
       <p class="xiaoming-byline">来源：${esc(item.account || data.source?.name || '')} · 作者：${esc(item.author || '')}</p>
@@ -273,13 +289,16 @@ function renderXiaomingError(error) {
 }
 
 async function loadXiaoming() {
+  const requestId = ++xiaomingRequestId;
   try {
     const resource = new URL('../data/xiaoming.json', import.meta.url);
     const response = await fetch(resource, { cache: 'no-store' });
     if (!response.ok) throw new Error(`文章数据读取失败（HTTP ${response.status}）`);
     const data = await response.json();
+    if (requestId !== xiaomingRequestId) return;
     renderXiaoming(data);
   } catch (error) {
+    if (requestId !== xiaomingRequestId) return;
     renderXiaomingError(error);
   }
 }
@@ -413,7 +432,9 @@ function setupSectionHighlight() {
 if ('serviceWorker' in navigator
   && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((registration) => registration.update())
+      .catch(() => {});
   });
 }
 
@@ -421,3 +442,16 @@ bindEvents();
 setupSectionHighlight();
 refresh('sh000001', true);
 loadXiaoming();
+// An installed home-screen app can be resumed without a full page reload.
+// Re-read the static article snapshot whenever it becomes visible again.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') loadXiaoming();
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) loadXiaoming();
+});
+// While the page stays open, keep checking the small published snapshot. The
+// data is updated by the background GitHub Action, not generated in-browser.
+window.setInterval(() => {
+  if (document.visibilityState === 'visible') loadXiaoming();
+}, 5 * 60 * 1000);

@@ -1,14 +1,27 @@
 name: 更新小明盘后
 
-# WeChat does not expose a public "latest posts" feed without a logged-in
-# WeChat session. A new daily short link is therefore supplied by the repo
-# owner, either as a comment on the daily-link Issue or by manual dispatch.
+# Each trading evening it tries the public Sogou mobile index for today's
+# exact title. If Sogou has not indexed it yet, yesterday's article stays.
+# A repo-owner Issue comment or manual dispatch remains an explicit fallback.
 on:
+  schedule:
+    # 18:00–23:45 Asia/Shanghai on weekdays (GitHub cron is UTC).
+    - cron: "*/15 10-15 * * 1-5"
   workflow_dispatch:
     inputs:
       url:
         description: "当天的微信公众号文章链接"
-        required: true
+        required: false
+        type: string
+      force_search:
+        description: "测试自动发现：即使已有当天文章也重新搜索"
+        required: false
+        default: false
+        type: boolean
+      date:
+        description: "可选：检索指定日期 YYYY-MM-DD（回填/验证）"
+        required: false
+        default: ""
         type: string
   issue_comment:
     types: [created]
@@ -23,16 +36,35 @@ concurrency:
 jobs:
   update:
     if: >-
+      github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
-      (github.event.issue.pull_request == null &&
-       github.event.comment.user.login == github.repository_owner)
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request == null &&
+       github.event.comment.user.login == github.repository_owner &&
+       contains(github.event.comment.body, 'mp.weixin.qq.com/s'))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 自动尝试检索今天的小明盘后
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.force_search || inputs.date != ''))
+        env:
+          SEARCH_DATE: ${{ github.event.inputs.date }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -n "$SEARCH_DATE" ]; then
+              python tools/discover_xiaoming.py --force --date "$SEARCH_DATE"
+            else
+              python tools/discover_xiaoming.py --force
+            fi
+          else
+            python tools/discover_xiaoming.py
+          fi
       - name: 提取当天的微信链接
+        if: github.event_name == 'issue_comment' || (github.event_name == 'workflow_dispatch' && inputs.url != '')
         env:
           SOURCE_INPUT: ${{ github.event.inputs.url || github.event.comment.body }}
         run: |
@@ -48,6 +80,7 @@ jobs:
           print("已找到当日链接：", match.group(0).split("?")[0])
           PY
       - name: 抓取公众号正文并更新静态数据
+        if: github.event_name == 'issue_comment' || (github.event_name == 'workflow_dispatch' && inputs.url != '')
         run: |
           python tools/update_xiaoming.py "$(cat xiaoming-url.txt)"
       - name: 提交更新（仅当文章确实变化）

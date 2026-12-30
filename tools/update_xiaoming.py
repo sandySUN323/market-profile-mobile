@@ -147,6 +147,12 @@ def _canonical_url(input_url: str, html: str) -> str:
     parsed = urllib.parse.urlsplit(input_url)
     if parsed.netloc.lower() != "mp.weixin.qq.com":
         raise FetchError("只接受 mp.weixin.qq.com 的公众号文章链接")
+    # A Sogou-result URL is a temporary signed /s?src=... URL. Prefer the
+    # article's own canonical short link from og:url, so the static data uses
+    # the durable address a human could open.
+    meta_url = _meta(html, "og:url").split("?", 1)[0].rstrip("/")
+    if re.fullmatch(r"https://mp\.weixin\.qq\.com/s/[A-Za-z0-9_-]{8,}", meta_url):
+        return meta_url
     if parsed.path.startswith("/s/"):
         slug = parsed.path.split("/s/", 1)[1].split("/", 1)[0]
         if re.fullmatch(r"[A-Za-z0-9_-]{8,}", slug):

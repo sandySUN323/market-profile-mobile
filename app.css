@@ -436,6 +436,16 @@ main {
     linear-gradient(180deg, rgba(19, 37, 56, .97), rgba(15, 29, 45, .97));
 }
 .xiaoming-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; }
+.wx-freshness {
+  padding: 2px 8px;
+  border: 1px solid #2d465b;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.wx-freshness.is-today { border-color: rgba(96, 191, 144, .45); background: rgba(96, 191, 144, .1); color: #9ee5bc; }
+.wx-freshness.is-fallback { border-color: rgba(232, 182, 87, .38); background: rgba(232, 182, 87, .08); color: #f0d49a; }
 .wx-kicker {
   display: inline-block;
   padding: 3px 9px;

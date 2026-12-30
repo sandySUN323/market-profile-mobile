@@ -1,7 +1,7 @@
-const CACHE = 'sidu-mobile-0.5.0-r3';
+const CACHE = 'sidu-mobile-0.5.1-r1';
 const APP_SHELL = [
-  './', './index.html', './app.css',
-  './js/app.js', './js/data.js', './js/engine.js',
+  './', './index.html', './app.css', './app.css?v=051',
+  './js/app.js', './js/app.js?v=051', './js/data.js', './js/engine.js',
   './data/xiaoming.json',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/icon-maskable-512.png',
@@ -22,11 +22,24 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const upgraded = keys.some((key) => key.startsWith('sidu-mobile-') && key !== CACHE);
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+    if (upgraded) {
+      // Installed v0.4/v0.5 home-screen pages cache their old HTML and do not
+      // listen for a worker change. Reload them once after activation so the
+      // newly deployed fourth section appears without reinstalling the app.
+      const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const page of pages.filter((item) => item.url.startsWith(self.registration.scope))) {
+        // Do not await navigate() here: its new document needs this worker to
+        // finish activating before its fetch events can run.
+        page.navigate(page.url).catch(() => null);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
