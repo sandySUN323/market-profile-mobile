@@ -89,7 +89,7 @@ def search_article_urls(title: str, timeout: int = 20) -> list[str]:
         f"AUTO_SEARCH title={title} results={len(urls)} page_bytes={len(page.encode('utf-8'))} "
         f"final_host={final_parts.netloc} final_path={final_parts.path} "
         f"title_hits={page.count(title)} account_hits={page.count(EXPECTED_ACCOUNT)} "
-        f"captcha_markers={any(mark in page for mark in ('验证码', 'antispider', 'antispider'))}",
+        f"captcha_markers={any(mark in page for mark in ('验证码', 'antispider', '访问过于频繁'))}",
         flush=True,
     )
     if not urls:
