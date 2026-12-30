@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import gzip
 import html
+import http.cookiejar
 import re
 import urllib.error
 import urllib.parse
@@ -108,64 +109,101 @@ def test_article(name: str, url: str) -> None:
 
 
 def main() -> int:
-    queries = [
-        f'"{TITLE}"',
-        f'"{TITLE}" 红彤彤小圈子',
-    ]
-    seen_anchors: set[str] = set()
-    for index, query in enumerate(queries, 1):
-        url = "https://www.baidu.com/s?wd=" + urllib.parse.quote(query)
-        status, final, page, error = get(url)
-        report(f"baidu_{index}", status, final, page, error)
+    probe_sogou_wechat()
+    return 0
+
+
+def probe_sogou_wechat() -> None:
+    ua = (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0"
+    )
+    common = {
+        "User-Agent": ua,
+        "Accept": (
+            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,"
+            "image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+        ),
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Accept-Encoding": "gzip",
+        "sec-ch-ua": '"Chromium";v="142", "Microsoft Edge";v="142", "Not?A_Brand";v="24"',
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": '"Windows"',
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "same-origin",
+        "Sec-Fetch-User": "?1",
+        "Upgrade-Insecure-Requests": "1",
+    }
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    search_url = (
+        "https://weixin.sogou.com/weixin?type=2&s_from=input&query="
+        + urllib.parse.quote(f'"{TITLE}"')
+        + "&ie=utf8&page=1&_sug_=n&_sug_type_="
+    )
+    for name, url, referer in [
+        ("home", "https://weixin.sogou.com/", ""),
+        ("search", search_url, "https://weixin.sogou.com/"),
+    ]:
+        headers = dict(common)
+        if referer:
+            headers["Referer"] = referer
+        request = urllib.request.Request(url, headers=headers)
+        try:
+            with opener.open(request, timeout=20) as response:
+                raw = response.read()
+                if response.headers.get("Content-Encoding") == "gzip":
+                    raw = gzip.decompress(raw)
+                page = raw.decode("utf-8", "replace")
+                final = response.geturl()
+                error = ""
+                status = response.status
+        except urllib.error.HTTPError as exc:
+            raw = exc.read()
+            if exc.headers.get("Content-Encoding") == "gzip" and raw:
+                raw = gzip.decompress(raw)
+            page = raw.decode("utf-8", "replace")
+            final = exc.geturl()
+            error = f"HTTP {exc.code}"
+            status = exc.code
+        except Exception as exc:
+            page, final, error, status = "", "", f"{type(exc).__name__}: {exc}", 0
         print(
-            "BAIDU_STRUCTURE h3=", len(re.findall(r"<h3\b", page, re.I)),
-            "baidu_links=", page.count("baidu.com/link?url="),
-            "snapshot=", page.count("快照"),
+            f"SOGOU_WECHAT_{name}: status={status} final={final[:160]} "
+            f"bytes={len(page.encode('utf-8'))} title_hits={page.count(TITLE)} "
+            f"account_hits={page.count(ACCOUNT)} cookies={[c.name for c in jar]} "
+            f"result_cards={page.count('result-card')} error={error}",
             flush=True,
         )
-        anchors_before = len(seen_anchors)
-        for match in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S | re.I):
-            href = html.unescape(match.group(1))
-            label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
-            if TITLE not in label or len(label) > 120:
-                continue
-            if href.startswith("//"):
-                href = "https:" + href
-            if href in seen_anchors:
-                continue
-            seen_anchors.add(href)
-            print("BAIDU_ANCHOR", label[:100], href[:450], flush=True)
-            if not href.startswith(("http://", "https://")):
-                continue
-            if "baidu.com/s?wd=" in href and "link?url=" not in href:
-                continue
-            chain = trace_redirects(href)
-            print("BAIDU_TRACE", " -> ".join(chain), flush=True)
-            mp_url = next((item for item in reversed(chain) if "mp.weixin.qq.com/s" in item), "")
-            if mp_url:
-                test_article(f"baidu_candidate_{index}", mp_url)
-            if len(seen_anchors) - anchors_before >= 6:
-                break
-        printed = 0
-        for match in re.finditer(re.escape(TITLE), page):
-            context = page[max(0, match.start() - 240): match.start() + 650]
-            if not any(key in context for key in ("红彤彤", "mp.weixin", "link?url=", "c-title")):
-                continue
-            print("BAIDU_CONTEXT", re.sub(r"\s+", " ", context)[:850], flush=True)
-            printed += 1
-            if printed >= 4:
-                break
-    mobile_ua = (
-        "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/132.0 Mobile Safari/537.36"
-    )
-    status, final, page, error = get(
-        "https://m.baidu.com/s?wd=" + urllib.parse.quote(f'"{TITLE}" 红彤彤小圈子'),
-        user_agent=mobile_ua,
-    )
-    report("baidu_mobile", status, final, page, error)
-    print("BAIDU_MOBILE_LINKS", page.count("mp.weixin.qq.com"), page.count("link?url="), flush=True)
-    return 0
+        if name != "search" or not page:
+            continue
+        links = _links(page)
+        print("SOGOU_WECHAT_LINKS", len(links), flush=True)
+        for link in links[:6]:
+            print("  LINK", link[:300], flush=True)
+        article_url = next((link for link in links if link.startswith("http")), "")
+        if not article_url:
+            preview = re.sub(r"<(script|style)\b.*?</\1>", " ", page, flags=re.S | re.I)
+            preview = re.sub(r"<[^>]+>", " ", preview)
+            print("  PREVIEW", re.sub(r"\s+", " ", html.unescape(preview)).strip()[:700], flush=True)
+            return
+        article_headers = dict(common)
+        article_headers["Referer"] = "https://weixin.sogou.com/"
+        try:
+            with opener.open(urllib.request.Request(article_url, headers=article_headers), timeout=30) as response:
+                raw = response.read()
+                if response.headers.get("Content-Encoding") == "gzip":
+                    raw = gzip.decompress(raw)
+                text = raw.decode("utf-8", "replace")
+                print(
+                    f"SOGOU_ARTICLE_FETCH: status={response.status} final={response.geturl()[:180]} "
+                    f"bytes={len(text)} js_content={text.count('js_content')} "
+                    f"title_hits={text.count(TITLE)} captcha={'wappoc_appmsgcaptcha' in response.geturl()}",
+                    flush=True,
+                )
+        except Exception as exc:
+            print("SOGOU_ARTICLE_FETCH_FAIL", type(exc).__name__, str(exc)[:200], flush=True)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
