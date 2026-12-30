@@ -118,10 +118,17 @@ def main() -> int:
         url = "https://www.baidu.com/s?wd=" + urllib.parse.quote(query)
         status, final, page, error = get(url)
         report(f"baidu_{index}", status, final, page, error)
-        for match in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S | re.I):
+        for block in re.findall(r"<h3\b.*?</h3>", page, re.S | re.I):
+            match = re.search(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', block, re.S | re.I)
+            if not match:
+                continue
             href = html.unescape(match.group(1))
             label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
             if TITLE not in label or len(label) > 100:
+                continue
+            if href.startswith("//"):
+                href = "https:" + href
+            if not href.startswith(("http://", "https://")):
                 continue
             if href in seen_anchors:
                 continue
