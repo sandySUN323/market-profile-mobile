@@ -22,11 +22,11 @@ UA = (
 )
 
 
-def get(url: str, timeout: int = 18):
+def get(url: str, timeout: int = 18, user_agent: str = UA):
     request = urllib.request.Request(
         url,
         headers={
-            "User-Agent": UA,
+            "User-Agent": user_agent,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9",
             "Accept-Encoding": "gzip",
@@ -111,43 +111,60 @@ def main() -> int:
     queries = [
         f'"{TITLE}"',
         f'"{TITLE}" 红彤彤小圈子',
-        f'"{TITLE}" site:mp.weixin.qq.com',
     ]
     seen_anchors: set[str] = set()
     for index, query in enumerate(queries, 1):
         url = "https://www.baidu.com/s?wd=" + urllib.parse.quote(query)
         status, final, page, error = get(url)
         report(f"baidu_{index}", status, final, page, error)
-        for block in re.findall(r"<h3\b.*?</h3>", page, re.S | re.I):
-            match = re.search(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', block, re.S | re.I)
-            if not match:
-                continue
+        print(
+            "BAIDU_STRUCTURE h3=", len(re.findall(r"<h3\b", page, re.I)),
+            "baidu_links=", page.count("baidu.com/link?url="),
+            "snapshot=", page.count("快照"),
+            flush=True,
+        )
+        anchors_before = len(seen_anchors)
+        for match in re.finditer(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S | re.I):
             href = html.unescape(match.group(1))
             label = html.unescape(re.sub(r"<[^>]+>", "", match.group(2))).strip()
-            if TITLE not in label or len(label) > 100:
+            if TITLE not in label or len(label) > 120:
                 continue
             if href.startswith("//"):
                 href = "https:" + href
-            if not href.startswith(("http://", "https://")):
-                continue
             if href in seen_anchors:
                 continue
             seen_anchors.add(href)
-            print("BAIDU_ANCHOR", label, href[:500], flush=True)
+            print("BAIDU_ANCHOR", label[:100], href[:450], flush=True)
+            if not href.startswith(("http://", "https://")):
+                continue
+            if "baidu.com/s?wd=" in href and "link?url=" not in href:
+                continue
             chain = trace_redirects(href)
             print("BAIDU_TRACE", " -> ".join(chain), flush=True)
             mp_url = next((item for item in reversed(chain) if "mp.weixin.qq.com/s" in item), "")
             if mp_url:
                 test_article(f"baidu_candidate_{index}", mp_url)
-    short_url = "https://mp.weixin.qq.com/s/N516oz7KLrDIN7dZveZRwQ"
-    long_url = (
-        "https://mp.weixin.qq.com/s?__biz=MzI3MTE4ODY0Mw==&mid=2689781880"
-        "&idx=1&sn=08b10e70f3478fe74c7331d5fa3c01fd"
+            if len(seen_anchors) - anchors_before >= 6:
+                break
+        printed = 0
+        for match in re.finditer(re.escape(TITLE), page):
+            context = page[max(0, match.start() - 240): match.start() + 650]
+            if not any(key in context for key in ("红彤彤", "mp.weixin", "link?url=", "c-title")):
+                continue
+            print("BAIDU_CONTEXT", re.sub(r"\s+", " ", context)[:850], flush=True)
+            printed += 1
+            if printed >= 4:
+                break
+    mobile_ua = (
+        "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/132.0 Mobile Safari/537.36"
     )
-    for name, url in [("short", short_url), ("long", long_url)]:
-        status, final, page, error = get("https://r.jina.ai/" + url, timeout=50)
-        report("jina_" + name, status, final, page, error)
-        print("JINA_PREVIEW_" + name, re.sub(r"\s+", " ", page)[:600], flush=True)
+    status, final, page, error = get(
+        "https://m.baidu.com/s?wd=" + urllib.parse.quote(f'"{TITLE}" 红彤彤小圈子'),
+        user_agent=mobile_ua,
+    )
+    report("baidu_mobile", status, final, page, error)
+    print("BAIDU_MOBILE_LINKS", page.count("mp.weixin.qq.com"), page.count("link?url="), flush=True)
     return 0
 
 
