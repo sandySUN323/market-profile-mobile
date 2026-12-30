@@ -61,8 +61,8 @@ def extract_search_urls(page: str, title: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def search_article_urls(title: str, timeout: int = 20) -> list[str]:
-    """Query the public Sogou mobile index for one exact title."""
+def _search_page(title: str, timeout: int = 20) -> tuple[str, str]:
+    """Fetch one Sogou mobile results page and return (html, final_url)."""
     url = SEARCH_URL + urllib.parse.quote(f'"{title}"')
     request = urllib.request.Request(
         url,
@@ -77,7 +77,27 @@ def search_article_urls(title: str, timeout: int = 20) -> list[str]:
         raw = response.read()
     if response.headers.get("Content-Encoding") == "gzip":
         raw = gzip.decompress(raw)
-    return extract_search_urls(raw.decode("utf-8", "replace"), title)
+    return raw.decode("utf-8", "replace"), response.geturl()
+
+
+def search_article_urls(title: str, timeout: int = 20) -> list[str]:
+    """Query the public Sogou mobile index for one exact title."""
+    page, final_url = _search_page(title, timeout=timeout)
+    urls = extract_search_urls(page, title)
+    final_parts = urllib.parse.urlsplit(final_url)
+    print(
+        f"AUTO_SEARCH title={title} results={len(urls)} page_bytes={len(page.encode('utf-8'))} "
+        f"final_host={final_parts.netloc} final_path={final_parts.path} "
+        f"title_hits={page.count(title)} account_hits={page.count(EXPECTED_ACCOUNT)} "
+        f"captcha_markers={any(mark in page for mark in ('验证码', 'antispider', 'antispider'))}",
+        flush=True,
+    )
+    if not urls:
+        preview = re.sub(r"<(script|style)\b.*?</\1>", " ", page, flags=re.S | re.I)
+        preview = re.sub(r"<[^>]+>", " ", preview)
+        preview = re.sub(r"\s+", " ", html.unescape(preview)).strip()
+        print(f"AUTO_SEARCH_PREVIEW {preview[:360]}", flush=True)
+    return urls
 
 
 def discover(
