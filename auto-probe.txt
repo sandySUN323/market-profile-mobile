@@ -1,6 +1,20 @@
-TIME 2026-12-31T00:22:28+08:00
-RUNNER_NAME GitHub Actions 1000000014
-AUTO_SEARCH title=小明261230总结 results=0 page_bytes=5726 final_host=m.sogou.com final_path=/captcha/ title_hits=0 account_hits=0 captcha_markers=True
-AUTO_SEARCH_PREVIEW 搜狗搜索 网页 明医 微信 图片 更多 应用 视频 百科 IP：52.252.244.18 访问时间：2026.12.31 00:22:32 SourceVerifyCode：3deb83d5f4c4 From：m.sogou.com 此验证码用于确认这些请求是您的正常行为而不是自动程序发出的，需要您协助验证。 验证码： 验证成功，正在跳转... 提交 提交后没解决问题？欢迎 反馈 。 首页 - 免责 - 用户反馈 © 2026 SOGOU.COM
-暂未搜索到今天的《小明261230总结》（可能尚未收录/要求验证），保留最近一篇文章
+TIME 2026-12-31T00:29:33+08:00
+RUNNER_NAME GitHub Actions 1000000021
+PROBE bing: status=200 final=www.bing.com/search bytes=108347 title_hits=5 account_hits=0 mp_links=0 captcha=False error=
+  PREVIEW "小明261230总结" - 搜索 自适应缩放 跳至内容 辅助功能反馈 国内版 国际版 AI 模式 网页 图片 视频 学术 词典 地图 更多 航班 工具 102,000,000 条结果 在新选项卡中打开链接 时间不限 xiaohongshu.com https://www.xiaohongshu.com › explore 小 红书 - 你的生活兴趣社区 在小红书，分享照片和视频，分享购物心得，记录生活故事，和最会生活的人做朋友。 沪ICP备13030189号 | 营业执照 | 2026沪公网安 … xiaohongshu.com https://www.xiaohongshu.com 小 红书 小红书是一个生活方式平台，提供多样化的内容和服务，帮助用户发现和分享美好生活。 baidu.com https://baike.baidu.com › item 小 （汉语汉字）_百度百科 小（xiǎo），汉语汉字， 会意字，从八、从丨。 本义为物之微小，引申为狭小、轻视、年幼，又用作谦称。 [19] 形音字义：“小”为单 … poki.com https://poki.com › zh › 动作 动作游戏 - 免费在线玩! | P
+PROBE google: status=200 final=www.google.com/search bytes=94577 title_hits=0 account_hits=0 mp_links=0 captcha=False error=
+  PREVIEW Google Search 如果您在几秒钟内没有被重定向，请点击 此处 。 如果您无法访问 Google 搜索，请 点击此处 ，或发送 反馈 。
+PROBE baidu: status=200 final=www.baidu.com/s bytes=514936 title_hits=25 account_hits=0 mp_links=1 captcha=False error=
+  LINK RESULT_LABEL 小明261230总结
+PROBE sogou_web: status=200 final=www.sogou.com/captcha/ bytes=4861 title_hits=0 account_hits=0 mp_links=0 captcha=True error=
+  PREVIEW 搜狗搜索 返回首页>> IP：52.190.182.233 访问时间：2026.12.31 00:29:36 SourceVerifyCode：55ded89084b6 From：www.sogou.com 此验证码用于确认这些请求是您的正常行为而不是自动程序发出的，需要您协助验证。 验证码： 验证成功，正在跳转... 提交 提交后没解决问题？欢迎 反馈 。 企业推广 关于搜狗 免责声明 意见反馈 © 2026 Sogou Inc. - 京ICP证050897号 - 京公网安备1100 00000025号
+PROBE so360: status=302 final=www.so.com/s bytes=151 title_hits=0 account_hits=0 mp_links=0 captcha=False error=HTTP 302
+  PREVIEW 302 Found 302 Found openresty/1.15.8.3
+PROBE duckduckgo: status=202 final=html.duckduckgo.com/html/ bytes=15158 title_hits=2 account_hits=0 mp_links=0 captcha=False error=
+  PREVIEW --> DuckDuckGo DuckDuckGo Unfortunately, bots use DuckDuckGo too. Please complete the following challenge to confirm this search was made by a human. Select all squares containing a duck: Submit Images not loading? Please email the following code to: error-lite+e257@duckduckgo.com Code: e257 here . //-->
+PROBE brave: status=429 final=search.brave.com/search bytes=101176 title_hits=0 account_hits=0 mp_links=0 captcha=False error=HTTP 429
+  PREVIEW Brave Search This page needs JavaScript to function. Your request has been flagged as being suspicious and Brave Search decided to schedule a captcha for you. Unfortunately, your browser does not seem to have JavaScript enabled. Here are a few things you can do: If you are using the Brave Browser with scripts blocked, you can enable scripts again for Brave Search then reload this page. If you are using the Tor browser with its safest security level, you can selectively enable JavaScript on Brave Search via the nosc
+PROBE sogou_iweixin: status=200 final=weixin.sogou.com/weixin bytes=0 title_hits=0 account_hits=0 mp_links=0 captcha=False error=
+ARTICLE known_short: OK bytes=4366517 title=小明261230总结 account=红彤彤小圈子 published=2026-12-30T20:46:39+08:00 canonical=https://mp.weixin.qq.com/s/N516oz7KLrDIN7dZveZRwQ
+ARTICLE known_long: FAIL FetchError: 公众号文章读取失败：微信未返回文章正文（可能触发环境验证）
 EXIT 0
