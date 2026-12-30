@@ -1,24 +1,15 @@
-TIME 2026-12-31T00:31:02+08:00
-RUNNER_NAME GitHub Actions 1000000028
-PROBE baidu_1: status=200 final=www.baidu.com/s bytes=514616 title_hits=25 account_hits=0 mp_links=1 captcha=False error=
+TIME 2026-12-31T00:35:25+08:00
+RUNNER_NAME GitHub Actions 1000000033
+PROBE baidu_1: status=200 final=www.baidu.com/s bytes=514952 title_hits=25 account_hits=0 mp_links=1 captcha=False error=
   LINK RESULT_LABEL 小明261230总结
-BAIDU_ANCHOR 小明261230总结 /s?wd=%E5%B0%8F%E6%98%8E261230%E6%80%BB%E7%BB%93&oq=%22%E5%B0%8F%E6%98%8E261230%E6%80%BB%E7%BB%93%22&ie=`$urlPara.ie`&usm=`$urlPara.usm|vui_escape:'url'`&rsv_pq=bb7d9a5b000e4bd1&rsv_t=6c5f+APGkDomTLjogv6oTF/dcx9TsxH0ElmvSO6nfvZu1oDHPaUVUOfEgh0&rqlang=cn
-Traceback (most recent call last):
-  File "/home/runner/work/market-profile-mobile/market-profile-mobile/tools/probe_discovery.py", line 183, in <module>
-    raise SystemExit(main())
-                     ^^^^^^
-  File "/home/runner/work/market-profile-mobile/market-profile-mobile/tools/probe_discovery.py", line 130, in main
-    chain = trace_redirects(href)
-            ^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/market-profile-mobile/market-profile-mobile/tools/probe_discovery.py", line 157, in trace_redirects
-    request = urllib.request.Request(
-              ^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 318, in __init__
-    self.full_url = url
-    ^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 344, in full_url
-    self._parse()
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/urllib/request.py", line 373, in _parse
-    raise ValueError("unknown url type: %r" % self.full_url)
-ValueError: unknown url type: "/s?wd=%E5%B0%8F%E6%98%8E261230%E6%80%BB%E7%BB%93&oq=%22%E5%B0%8F%E6%98%8E261230%E6%80%BB%E7%BB%93%22&ie=`$urlPara.ie`&usm=`$urlPara.usm|vui_escape:'url'`&rsv_pq=bb7d9a5b000e4bd1&rsv_t=6c5f+APGkDomTLjogv6oTF/dcx9TsxH0ElmvSO6nfvZu1oDHPaUVUOfEgh0&rqlang=cn"
-EXIT 1
+PROBE baidu_2: status=200 final=www.baidu.com/s bytes=770167 title_hits=66 account_hits=66 mp_links=1 captcha=False error=
+  LINK RESULT_LABEL 小明261230总结 红彤彤小圈子
+PROBE baidu_3: status=200 final=bioc-static.cdn.bcebos.com/pages/ds_svcp.html bytes=3298 title_hits=0 account_hits=0 mp_links=0 captcha=True error=
+  PREVIEW 安全验证码-独立验证
+PROBE jina_short: status=401 final=r.jina.ai/https://mp.weixin.qq.com/s/N516oz7KLrDIN7dZveZRwQ bytes=431 title_hits=0 account_hits=0 mp_links=0 captcha=False error=HTTP 401
+  PREVIEW {"data":null,"code":401,"name":"AuthenticationRequiredError","status":40103,"message":"You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate.","readableMessage":"AuthenticationRequiredError: You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate."}
+JINA_PREVIEW_short {"data":null,"code":401,"name":"AuthenticationRequiredError","status":40103,"message":"You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate.","readableMessage":"AuthenticationRequiredError: You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate."}
+PROBE jina_long: status=401 final=r.jina.ai/https://mp.weixin.qq.com/s bytes=431 title_hits=0 account_hits=0 mp_links=0 captcha=False error=HTTP 401
+  PREVIEW {"data":null,"code":401,"name":"AuthenticationRequiredError","status":40103,"message":"You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate.","readableMessage":"AuthenticationRequiredError: You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate."}
+JINA_PREVIEW_long {"data":null,"code":401,"name":"AuthenticationRequiredError","status":40103,"message":"You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate.","readableMessage":"AuthenticationRequiredError: You have been blocked from performing anonymous queries: suspicious activities were observed previously from your IP address. Please authenticate."}
+EXIT 0
