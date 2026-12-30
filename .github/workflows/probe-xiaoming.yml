@@ -6,7 +6,7 @@ on:
   push:
     paths:
       - .github/workflows/probe-xiaoming.yml
-      - tools/discover_xiaoming.py
+      - tools/probe_discovery.py
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
           {
             echo "TIME $(TZ=Asia/Shanghai date -Iseconds)"
             echo "RUNNER_NAME ${RUNNER_NAME}"
-            python tools/discover_xiaoming.py --force --date 2026-12-30 2>&1
+            python tools/probe_discovery.py 2>&1
             echo "EXIT $?"
           } | tee auto-probe.txt
       - name: 提交探测结果
