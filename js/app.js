@@ -217,6 +217,73 @@ function renderMacd(bundle) {
   }).join('');
 }
 
+function formatArticleTime(value) {
+  return String(value ?? '').slice(0, 16).replace('T', ' ');
+}
+
+function renderXiaoming(data) {
+  const host = $('xiaoming-content');
+  if (!data || !Array.isArray(data.items) || !data.items.length) {
+    throw new Error('还没有已归档的公众号文章');
+  }
+  const item = data.items[0];
+  if (!item.title || !Array.isArray(item.paragraphs) || !item.paragraphs.length) {
+    throw new Error('文章数据不完整');
+  }
+  const paragraphs = item.paragraphs.map((text, index) => {
+    const value = String(text);
+    let cls = '';
+    if (index === 0 && value.length <= 40 && !/[。；]/.test(value)) cls = ' class="wx-lead"';
+    else if (/^总结[：:]/.test(value)) cls = ' class="wx-takeaway"';
+    return `<p${cls}>${esc(value)}</p>`;
+  }).join('');
+  const others = data.items.slice(1).map((entry) => `
+    <li><a href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer">
+      <strong>${esc(entry.title)}</strong>
+      <span>${esc(formatArticleTime(entry.publishedAt))} · ${esc(entry.account || data.source?.name || '')}</span>
+    </a></li>`).join('');
+  const history = others
+    ? `<details class="xm-history"><summary>往期文章（${data.items.length - 1}篇）</summary><ul>${others}</ul></details>`
+    : '';
+  $('xiaoming-source').textContent = `公众号 · ${item.account || data.source?.name || ''}`;
+  host.innerHTML = `
+    <article class="xiaoming-card" aria-labelledby="xiaoming-title">
+      <div class="xiaoming-top">
+        <span class="wx-kicker">公众号原文 · 第三方观点</span>
+        <time class="xiaoming-time" datetime="${esc(item.publishedAt)}">${esc(formatArticleTime(item.publishedAt))}</time>
+      </div>
+      <h3 id="xiaoming-title">${esc(item.title)}</h3>
+      <p class="xiaoming-byline">来源：${esc(item.account || data.source?.name || '')} · 作者：${esc(item.author || '')}</p>
+      <div class="xiaoming-body">${paragraphs}</div>
+      <div class="xiaoming-actions">
+        <a class="wx-original" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">查看原文</a>
+        <span class="wx-updated">页面数据抓取于 ${esc(formatArticleTime(data.updatedAt))}</span>
+      </div>
+    </article>
+    ${history}`;
+}
+
+function renderXiaomingError(error) {
+  $('xiaoming-source').textContent = '微信公众号原文摘录';
+  $('xiaoming-content').innerHTML = `
+    <div class="wx-unavailable">
+      <strong>小明盘后暂时未能读取</strong>
+      <p>${esc(error?.message || '文章数据不可用')}。这里不会用旧文章冒充今天的更新；网络恢复后重新打开本页即可。</p>
+    </div>`;
+}
+
+async function loadXiaoming() {
+  try {
+    const resource = new URL('../data/xiaoming.json', import.meta.url);
+    const response = await fetch(resource, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`文章数据读取失败（HTTP ${response.status}）`);
+    const data = await response.json();
+    renderXiaoming(data);
+  } catch (error) {
+    renderXiaomingError(error);
+  }
+}
+
 function renderMeta(bundle) {
   const parts = [];
   if (bundle.name && bundle.name !== bundle.symbol) parts.push(`<span class="meta-strong">${esc(bundle.name)}</span>`);
@@ -304,6 +371,7 @@ function bindEvents() {
   $('symbol-form').addEventListener('submit', (event) => {
     event.preventDefault();
     refresh($('symbol-input').value, true);
+    loadXiaoming();
   });
   for (const chip of document.querySelectorAll('.quick-chip')) {
     chip.addEventListener('click', () => {
@@ -320,15 +388,26 @@ function bindEvents() {
 }
 
 function setupSectionHighlight() {
-  if (!('IntersectionObserver' in window)) return;
   const links = [...document.querySelectorAll('.anchor-link')];
-  const visible = new Map();
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) visible.set(entry.target.id, entry.isIntersecting);
-    const active = ['wu', 'fib', 'macd'].find((id) => visible.get(id)) || null;
-    if (active) links.forEach((link) => link.classList.toggle('active', link.dataset.section === active));
-  }, { rootMargin: '-74px 0px -56% 0px', threshold: 0 });
-  for (const id of ['wu', 'fib', 'macd']) observer.observe($(id));
+  const ids = ['wu', 'fib', 'macd', 'xiaoming'];
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const marker = Math.min(240, window.innerHeight * 0.33);
+    let active = ids[0];
+    for (const id of ids) {
+      if ($(id).getBoundingClientRect().top <= marker) active = id;
+    }
+    links.forEach((link) => link.classList.toggle('active', link.dataset.section === active));
+  };
+  const request = () => {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(update);
+  };
+  window.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', request);
+  update();
 }
 
 if ('serviceWorker' in navigator
@@ -341,3 +420,4 @@ if ('serviceWorker' in navigator
 bindEvents();
 setupSectionHighlight();
 refresh('sh000001', true);
+loadXiaoming();

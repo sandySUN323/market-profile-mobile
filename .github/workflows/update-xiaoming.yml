@@ -1,0 +1,63 @@
+name: 更新小明盘后
+
+# WeChat does not expose a public "latest posts" feed without a logged-in
+# WeChat session. A new daily short link is therefore supplied by the repo
+# owner, either as a comment on the daily-link Issue or by manual dispatch.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "当天的微信公众号文章链接"
+        required: true
+        type: string
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xiaoming-article-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.pull_request == null &&
+       github.event.comment.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 提取当天的微信链接
+        env:
+          SOURCE_INPUT: ${{ github.event.inputs.url || github.event.comment.body }}
+        run: |
+          python - <<'PY'
+          import os, re
+          text = os.environ.get("SOURCE_INPUT", "")
+          match = re.search(r'https://mp\.weixin\.qq\.com/s(?:/[A-Za-z0-9_-]+|\?[^\s<>]+)', text)
+          if not match:
+              print("没有在输入里找到 mp.weixin.qq.com/s 文章链接，跳过。")
+              raise SystemExit(2)
+          with open("xiaoming-url.txt", "w", encoding="utf-8") as f:
+              f.write(match.group(0))
+          print("已找到当日链接：", match.group(0).split("?")[0])
+          PY
+      - name: 抓取公众号正文并更新静态数据
+        run: |
+          python tools/update_xiaoming.py "$(cat xiaoming-url.txt)"
+      - name: 提交更新（仅当文章确实变化）
+        run: |
+          git add data/xiaoming.json
+          if git diff --cached --quiet; then
+            echo "文章未变化，无需提交。"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "更新小明盘后 $(TZ=Asia/Shanghai date +%Y-%m-%d)"
+          git push

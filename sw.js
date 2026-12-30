@@ -1,7 +1,8 @@
-const CACHE = 'sidu-mobile-0.4.0-r5';
+const CACHE = 'sidu-mobile-0.5.0-r3';
 const APP_SHELL = [
   './', './index.html', './app.css',
   './js/app.js', './js/data.js', './js/engine.js',
+  './data/xiaoming.json',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/icon-maskable-512.png',
 ];
@@ -34,6 +35,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   // Quote requests go directly to the network and are never served from cache.
   if (url.origin !== self.location.origin) return;
+  // 小明盘后 changes after publication: always ask the network first, but
+  // keep the last known static snapshot so the installed app can still be read
+  // offline and can show its original publish time.
+  if (url.pathname.endsWith('/data/xiaoming.json')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || new Response(
+          JSON.stringify({ items: [] }),
+          { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
+        ))),
+    );
+    return;
+  }
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
